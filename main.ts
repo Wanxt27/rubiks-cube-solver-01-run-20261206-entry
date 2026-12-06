@@ -34,5 +34,15 @@ for (const id of ids) {
   const check = cloneCubies(cube);
   applyMoves(check, found.moves, TABLES.turns);
   if (!isSolved(check)) throw new Error(`solution for ${id} does not solve the cube`);
-  writeFileSync(outFile, found.moves.map((m) => MOVE_NAMES[m]).join(' ') + '\n');
+  const text = found.moves.map((m) => MOVE_NAMES[m]).join(' ') + '\n';
+  writeFileSync(outFile, text);
+  // Read the written file back and confirm it still holds a solving move
+  // string, so a short write or a stale file can never pass silently.
+  const back = readFileSync(outFile, 'utf8');
+  if (back !== text) throw new Error(`solution for ${id} failed its read-back`);
+  const movesBack = back.trim() === '' ? [] : back.trim().split(/\s+/).map((tok) => MOVE_NAMES.indexOf(tok));
+  if (movesBack.some((m) => m < 0)) throw new Error(`solution for ${id} failed its read-back`);
+  const recheck = cloneCubies(cube);
+  applyMoves(recheck, movesBack, TABLES.turns);
+  if (!isSolved(recheck)) throw new Error(`solution for ${id} failed its read-back`);
 }
